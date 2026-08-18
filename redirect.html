@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth Redirect — ShortForm Publishing Tools</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; max-width: 640px;
+         margin: 0 auto; padding: 48px 20px; line-height: 1.6; color: #222; background: #fff; }
+  code { background: #f0f0f0; padding: 4px 8px; border-radius: 4px; word-break: break-all;
+         display: inline-block; }
+</style>
+</head>
+<body>
+<h1>Authorization received</h1>
+<p id="msg">Processing…</p>
+<script>
+  // OAuth redirect lander for the owner's local publishing tools. Tries to hand the
+  // authorization code to the local helper (browsers treat http://127.0.0.1 as a
+  // trustworthy origin, so this works from an https page in Chromium; if the browser
+  // or a missing helper blocks it, the code is shown for manual copy instead).
+  const q = new URLSearchParams(location.search);
+  const code = q.get("code");
+  const err = q.get("error") || q.get("error_description");
+  const msg = document.getElementById("msg");
+  if (err) {
+    msg.textContent = "Authorization failed or was canceled: " + err;
+  } else if (!code) {
+    msg.textContent = "This page is the OAuth redirect target for the owner's local publishing tools. Nothing to do here.";
+  } else {
+    fetch("http://127.0.0.1:7792/capture?" + q.toString())
+      .then(r => r.text())
+      .then(t => { msg.textContent = t; })
+      .catch(() => {
+        msg.innerHTML = "Local helper not reachable — copy this code back into the terminal session:<br><br><code>" +
+          code.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])) + "</code>";
+      });
+  }
+</script>
+</body>
+</html>
